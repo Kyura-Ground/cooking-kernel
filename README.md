@@ -14,7 +14,7 @@
 ### ✨ Key Features
 - 🛠️ **Modern Toolchains**: Powered by the latest AOSP Clang and GCC cross-compilers.
 - ⚡ **Concurrent Setup**: Parallelized environment preparation for lightning-fast build starts.
-- 🛡️ **KernelSU Integration**: Native support for backslashxx KernelSU integration.
+- 🛡️ **KernelSU Integration**: Integrates the manipvlator/KernelSU fork during builds.
 - 🗂️ **NoMount Integration**: Native support for maxsteeel NoMount path redirection.
 - 📦 **Automated Packaging**: Seamless integration with AnyKernel3 for flashable ZIP generation.
 - 🖋️ **Zip Signing**: Automatic signing of build artifacts for security and compatibility.
@@ -34,8 +34,13 @@ The builder is designed to be modular. Customize your build by editing `config.s
 ```bash
 # Example config.sh
 KERNEL_REPO="https://github.com/Kyura-Ground/android_kernel_asus_sdm660-4.19"
-KERNEL_BRANCH="lineage-24.0"
-DEFCONFIG="vendor/asus/X00TD_defconfig"
+KERNEL_BRANCH="Arrow"
+TARGET_KERNEL_CONFIG=(
+  vendor/sdm660-perf_defconfig
+  vendor/common.config
+  vendor/debugfs.config
+  vendor/X00TD.config
+)
 
 # Build options
 BUILD_KSU=1
@@ -56,8 +61,8 @@ bash build.sh
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `KERNEL_REPO` | Source repository for the kernel | `https://github.com/Kyura-Ground/android_kernel_asus_sdm660-4.19` |
-| `KERNEL_BRANCH` | Git branch to compile | `lineage-24.0` |
-| `DEFCONFIG` | Device-specific configuration file | `vendor/asus/X00TD_defconfig` |
+| `KERNEL_BRANCH` | Git branch to compile | `Arrow` |
+| `TARGET_KERNEL_CONFIG` | Kernel config fragments; `vendor/extra/ksu.config` is added when KSU is enabled | X00TD Arrow config |
 | `USE_LLVM` | Build using LLVM/Clang | `1` |
 | `BUILD_KSU` | Enable KernelSU integration | `1` |
 | `BUILD_NOMOUNT` | Enable NoMount integration | `1` |
@@ -67,7 +72,7 @@ bash build.sh
 
 ### 🤝 Acknowledgments
 - **AnyKernel3** by [osm0sis](https://github.com/osm0sis)
-- **KernelSU** by [backslashxx](https://github.com/backslashxx/KernelSU)
+- **KernelSU** by [manipvlator](https://github.com/manipvlator/KernelSU)
 - **GCC Toolchains** by [mvaisakh](https://github.com/mvaisakh)
 
 <p align="center">

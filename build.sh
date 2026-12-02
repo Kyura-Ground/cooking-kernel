@@ -36,8 +36,13 @@ error() {
 # Configuration Defaults (fallback)
 # ──────────────────────────────────────────
 KERNEL_REPO="${KERNEL_REPO:-https://github.com/Kyura-Ground/android_kernel_asus_sdm660-4.19}"
-KERNEL_BRANCH="${KERNEL_BRANCH:-lineage-24.0}"
-DEFCONFIG="${DEFCONFIG:-vendor/asus/X00TD_defconfig}"
+KERNEL_BRANCH="${KERNEL_BRANCH:-Arrow}"
+TARGET_KERNEL_CONFIG=(
+    vendor/sdm660-perf_defconfig
+    vendor/common.config
+    vendor/debugfs.config
+    vendor/X00TD.config
+)
 
 # Toolchains
 CLANG_URL="${CLANG_URL:-https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/747f0cceb48f48bf7cf497a3e01af1389266904b/clang-r614150.tar.gz}"
@@ -70,6 +75,11 @@ if [ -f "config.sh" ]; then
     info "Using custom config from config.sh"
     # shellcheck source=/dev/null
     source config.sh
+fi
+
+# Keep existing config.sh files that still set DEFCONFIG working.
+if [ -n "${DEFCONFIG:-}" ]; then
+    TARGET_KERNEL_CONFIG=("${DEFCONFIG}")
 fi
 
 # Export build environment
@@ -219,7 +229,7 @@ fi
 
 if [ "${BUILD_KSU}" -eq 1 ]; then
     info "Setting up KernelSU"
-    curl -LSs "https://raw.githubusercontent.com/Kyura-Ground/BakaSU/main/kernel/setup.sh" | bash -s main || error "KernelSU setup failed"
+    curl -fLSs "https://raw.githubusercontent.com/manipvlator/KernelSU/main/kernel/setup.sh" | bash -s main || error "KernelSU setup failed"
 else
     info "KernelSU disabled"
 fi
@@ -281,11 +291,14 @@ else
 fi
 
 info "Executing defconfig..."
+KERNEL_CONFIG_ARGS=("${TARGET_KERNEL_CONFIG[@]}")
 if [ "${BUILD_KSU}" -eq 1 ]; then
-    make "${MAKE_ARGS[@]}" "${DEFCONFIG}" vendor/extra/ksu.config 2>&1 | tee -a "${BUILD_LOG}" || error "Defconfig step failed"
-else
-    make "${MAKE_ARGS[@]}" "${DEFCONFIG}" 2>&1 | tee -a "${BUILD_LOG}" || error "Defconfig step failed"
+    case " ${KERNEL_CONFIG_ARGS[*]} " in
+        *" vendor/extra/ksu.config "*) ;;
+        *) KERNEL_CONFIG_ARGS+=(vendor/extra/ksu.config) ;;
+    esac
 fi
+make "${MAKE_ARGS[@]}" "${KERNEL_CONFIG_ARGS[@]}" 2>&1 | tee -a "${BUILD_LOG}" || error "Defconfig step failed"
 
 # Override CONFIG_LOCALVERSION
 info "Setting CONFIG_LOCALVERSION=-Singularity"
