@@ -14,7 +14,7 @@
 ### ✨ Key Features
 - 🛠️ **Modern Toolchains**: Powered by the latest AOSP Clang and GCC cross-compilers.
 - ⚡ **Concurrent Setup**: Parallelized environment preparation for lightning-fast build starts.
-- 🛡️ **KernelSU Integration**: Integrates the manipvlator/KernelSU fork during builds.
+- 🛡️ **KernelSU Integration**: Builds a pinned revision of [Kyura-Ground/KernelSU](https://github.com/Kyura-Ground/KernelSU), forked from manipvlator (now MasMasBertelur).
 - 🗂️ **NoMount Integration**: Native support for maxsteeel NoMount path redirection.
 - 📦 **Automated Packaging**: Seamless integration with AnyKernel3 for flashable ZIP generation.
 - 🖋️ **Zip Signing**: Automatic signing of build artifacts for security and compatibility.
