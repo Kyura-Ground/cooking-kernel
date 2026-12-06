@@ -229,7 +229,7 @@ fi
 
 if [ "${BUILD_KSU}" -eq 1 ]; then
     info "Setting up KernelSU"
-    KSU_REVISION="fe0a80f754ee4c0c101c065d13f904425aae9184"
+    KSU_REVISION="bf3055a5fca346fd36f3c10681e9231067396746"
     curl -fLSs "https://raw.githubusercontent.com/Kyura-Ground/KernelSU/${KSU_REVISION}/kernel/setup.sh" | bash -s "${KSU_REVISION}" || error "KernelSU setup failed"
     [ "$(git -C KernelSU rev-parse HEAD)" = "${KSU_REVISION}" ] || error "Unexpected KernelSU revision"
     info "KernelSU source: ${KSU_REVISION}"
