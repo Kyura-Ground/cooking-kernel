@@ -219,7 +219,7 @@ fi
 
 if [ "${BUILD_KSU}" -eq 1 ]; then
     info "Setting up KernelSU"
-    curl -LSs "https://raw.githubusercontent.com/backslashxx/KernelSU/master/kernel/setup.sh" | bash -s master || error "KernelSU setup failed"
+    curl -fLSs "https://raw.githubusercontent.com/MasMasBertelur/KernelSU/main/kernel/setup.sh" | bash -s main || error "KernelSU setup failed"
 else
     info "KernelSU disabled"
 fi
