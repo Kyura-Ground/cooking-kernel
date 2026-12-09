@@ -403,7 +403,7 @@ Compiler: ${compiler_ver}"
             -F parse_mode="HTML" \
             -F caption="${msg}" 2>&1 || true)
 
-        if echo "${tg_resp}" | grep -q '"ok":true'; then
+        if grep -q '"ok":true' <<< "${tg_resp}"; then
             info "Telegram upload ok"
         else
             info "Telegram upload failed. Response: ${tg_resp:-<empty>}"
