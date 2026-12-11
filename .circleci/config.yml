@@ -66,6 +66,18 @@ jobs:
             chmod +x build.sh
             ./build.sh
 
+      - run:
+          name: Save validation inputs
+          when: always
+          command: |
+            mkdir -p logs
+            if [ -d kernel-src/.git ]; then
+              git -C kernel-src rev-parse HEAD > logs/kernel-revision.txt
+            fi
+            if [ -f kernel-src/out/.config ]; then
+              cp kernel-src/out/.config logs/kernel.config
+            fi
+
       - save_cache:
           key: builder-v2-{{ .Branch }}-{{ checksum "build.sh" }}
           paths:
