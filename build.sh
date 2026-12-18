@@ -301,7 +301,14 @@ elif [ "${LTO}" -eq 2 ]; then
 fi
 
 info "Starting compilation..."
-make -j"${JOBS}" "${MAKE_ARGS[@]}" 2>&1 | tee -a "${BUILD_LOG}" || error "Compilation failed"
+if ! make -j"${JOBS}" "${MAKE_ARGS[@]}" 2>&1 | tee -a "${BUILD_LOG}"; then
+    if [ -f out/vmlinux ] && command -v pahole >/dev/null 2>&1; then
+        info "Collecting BTF diagnostics for netlink_sock"
+        pahole -F dwarf -C netlink_sock out/vmlinux 2>&1 | tee -a "${BUILD_LOG}" || true
+        pahole -F btf -C netlink_sock out/vmlinux 2>&1 | tee -a "${BUILD_LOG}" || true
+    fi
+    error "Compilation failed"
+fi
 
 BUILD_END=$(date +%s)
 ELAPSED=$((BUILD_END - BUILD_START))
