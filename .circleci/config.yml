@@ -2,8 +2,8 @@ version: 2.1
 
 executors:
   kernel-builder:
-    docker:
-      - image: ubuntu:22.04
+    machine:
+      image: ubuntu-2204:current
     resource_class: large
     environment:
       USE_CCACHE: 1
@@ -27,7 +27,7 @@ jobs:
       - run:
           name: Install base dependencies
           command: |
-            apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             git ssh bc bison build-essential flex libssl-dev libelf-dev dwarves \
             python3 gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
             wget curl lld zstd cpio zip ca-certificates default-jre-headless ccache tzdata
