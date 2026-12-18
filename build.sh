@@ -300,12 +300,34 @@ elif [ "${LTO}" -eq 2 ]; then
     scripts/config --file out/.config -e LTO_CLANG -d THINLTO
 fi
 
+# Preserve vmlinux before resolve_btfids cleans it up on failure.
+BTFIDS_CAPTURE="${PWD}/out/.vmlinux.btfids"
+BTFIDS_REAL="${PWD}/out/tools/bpf/resolve_btfids/resolve_btfids"
+BTFIDS_WRAPPER="$(mktemp /tmp/resolve_btfids_capture.XXXXXX)"
+trap 'rm -f "${BTFIDS_WRAPPER}"' EXIT
+cat > "${BTFIDS_WRAPPER}" <<EOF
+#!/bin/sh
+set -eu
+if [ "\${1-}" != "" ] && [ -f "\$1" ]; then
+    cp -f -- "\$1" "${BTFIDS_CAPTURE}" || true
+fi
+exec "${BTFIDS_REAL}" "\$@"
+EOF
+chmod +x "${BTFIDS_WRAPPER}"
+MAKE_ARGS+=( "RESOLVE_BTFIDS=${BTFIDS_WRAPPER}" )
+
 info "Starting compilation..."
 if ! make -j"${JOBS}" "${MAKE_ARGS[@]}" 2>&1 | tee -a "${BUILD_LOG}"; then
-    if [ -f out/vmlinux ] && command -v pahole >/dev/null 2>&1; then
+    BTF_DIAG_VMLINUX="${BTFIDS_CAPTURE}"
+    if [ ! -f "${BTF_DIAG_VMLINUX}" ] && [ -f out/vmlinux ]; then
+        BTF_DIAG_VMLINUX="${PWD}/out/vmlinux"
+    fi
+    if [ -f "${BTF_DIAG_VMLINUX}" ] && command -v pahole >/dev/null 2>&1; then
         info "Collecting BTF diagnostics for netlink_sock"
-        pahole -F dwarf -C netlink_sock out/vmlinux 2>&1 | tee -a "${BUILD_LOG}" || true
-        pahole -F btf -C netlink_sock out/vmlinux 2>&1 | tee -a "${BUILD_LOG}" || true
+        pahole -F dwarf -C netlink_sock "${BTF_DIAG_VMLINUX}" 2>&1 | tee -a "${BUILD_LOG}" || true
+        pahole -F btf -C netlink_sock "${BTF_DIAG_VMLINUX}" 2>&1 | tee -a "${BUILD_LOG}" || true
+    else
+        info "BTF diagnostic vmlinux was unavailable"
     fi
     error "Compilation failed"
 fi
