@@ -74,6 +74,9 @@ jobs:
             if [ -d kernel-src/.git ]; then
               git -C kernel-src rev-parse HEAD > logs/kernel-revision.txt
             fi
+            if [ -d kernel-src/KernelSU/.git ]; then
+              git -C kernel-src/KernelSU rev-parse HEAD > logs/bakasu-revision.txt
+            fi
             if [ -f kernel-src/out/.config ]; then
               cp kernel-src/out/.config logs/kernel.config
             fi

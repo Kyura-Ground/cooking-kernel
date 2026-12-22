@@ -14,7 +14,7 @@
 ### ✨ Key Features
 - 🛠️ **Modern Toolchains**: Powered by the latest AOSP Clang and GCC cross-compilers.
 - ⚡ **Concurrent Setup**: Parallelized environment preparation for lightning-fast build starts.
-- 🛡️ **KernelSU Integration**: Native support for backslashxx KernelSU integration.
+- 🛡️ **BakaSU Integration**: Uses the official Baka-SU/BakaSU main branch with manual hooks for Linux 4.19.
 - 🗂️ **NoMount Integration**: Native support for maxsteeel NoMount path redirection.
 - 📦 **Automated Packaging**: Seamless integration with AnyKernel3 for flashable ZIP generation.
 - 🖋️ **Zip Signing**: Automatic signing of build artifacts for security and compatibility.
@@ -67,7 +67,7 @@ bash build.sh
 
 ### 🤝 Acknowledgments
 - **AnyKernel3** by [osm0sis](https://github.com/osm0sis)
-- **KernelSU** by [backslashxx](https://github.com/backslashxx/KernelSU)
+- **BakaSU** by [Baka-SU](https://github.com/Baka-SU/BakaSU)
 - **GCC Toolchains** by [mvaisakh](https://github.com/mvaisakh)
 
 <p align="center">

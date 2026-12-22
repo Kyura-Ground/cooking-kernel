@@ -218,8 +218,8 @@ if [ -d "${WORKDIR}/patches" ]; then
 fi
 
 if [ "${BUILD_KSU}" -eq 1 ]; then
-    info "Setting up KernelSU"
-    curl -fLSs "https://raw.githubusercontent.com/MasMasBertelur/KernelSU/main/kernel/setup.sh" | bash -s main || error "KernelSU setup failed"
+    info "Setting up BakaSU (official main)"
+    curl -fLSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh" | bash -s main || error "BakaSU setup failed"
 else
     info "KernelSU disabled"
 fi
