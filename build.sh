@@ -217,6 +217,9 @@ if [ -d "${WORKDIR}/patches" ]; then
     done
 fi
 
+info "Checking suspend duration reporting"
+python3 "${WORKDIR}/tests/check-wakeup-reason.py" . || error "Suspend duration checks failed"
+
 if [ "${BUILD_KSU}" -eq 1 ]; then
     info "Setting up BakaSU (Kyura-Ground main)"
     curl -fLSs "https://raw.githubusercontent.com/Kyura-Ground/BakaSU/main/kernel/setup.sh" | bash -s main || error "BakaSU setup failed"
