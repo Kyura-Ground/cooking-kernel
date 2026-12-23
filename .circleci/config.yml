@@ -76,6 +76,7 @@ jobs:
             fi
             if [ -d kernel-src/KernelSU/.git ]; then
               git -C kernel-src/KernelSU rev-parse HEAD > logs/bakasu-revision.txt
+              git -C kernel-src/KernelSU diff HEAD > logs/bakasu-patches.diff
             fi
             if [ -f kernel-src/out/.config ]; then
               cp kernel-src/out/.config logs/kernel.config

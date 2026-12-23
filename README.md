@@ -65,7 +65,16 @@ bash build.sh
 
 ---
 
+### BakaSU compatibility
+
+BakaSU patches in `patches/bakasu/` are applied after official setup,
+only when `BUILD_KSU=1`. The boot-string patch lets the Linux 4.19 manual
+exec hook fault in init arguments before matching `second_stage`. Test it
+with `python3 tests/check-bakasu-boot-argv.py kernel-src/KernelSU/kernel/runtime/ksud_integration.c`.
+CircleCI archives the base revision and applied diff under `BUILD-LOGS`.
+
 ### 🤝 Acknowledgments
+
 - **AnyKernel3** by [osm0sis](https://github.com/osm0sis)
 - **BakaSU** by [Baka-SU](https://github.com/Baka-SU/BakaSU)
 - **GCC Toolchains** by [mvaisakh](https://github.com/mvaisakh)

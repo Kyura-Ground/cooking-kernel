@@ -1,0 +1,65 @@
+Subject: ksud: Fault in boot strings for manual hooks
+
+The X00TD boot log reports check_argv failures at second-stage init,
+followed by second_stage: 0 and denied reads of packages.list. The
+manual hook runs in exec process context, so allow its argument and
+environment strings to fault in. Keep non-manual hooks on the nofault
+reader.
+
+Base: Baka-SU/BakaSU ed005f8dd0eef218ec2b8b7f06a22004797a9c09
+Reference: https://github.com/Baka-SU/BakaSU/commit/5aed2c2d2d4134c45491939b3cf651c77b15f752
+The upstream change concerns sucompat filenames, so only its sleepable
+usercopy principle is adapted here for boot-string parsing.
+
+diff --git a/kernel/runtime/ksud_integration.c b/kernel/runtime/ksud_integration.c
+index 8aefa2e3..9a427384 100644
+--- a/kernel/runtime/ksud_integration.c
++++ b/kernel/runtime/ksud_integration.c
+@@ -214,6 +214,29 @@ static int __maybe_unused count(struct user_arg_ptr argv, int max)
+     return i;
+ }
+
++static long copy_boot_string(char *dst, const char __user *src, long count)
++{
++#ifdef CONFIG_KSU_MANUAL_HOOK
++    long ret;
++
++    if (count <= 0)
++        return 0;
++
++    /* Manual exec hooks can fault in init's argument and environment pages. */
++    ret = strncpy_from_user(dst, src, count);
++    if (ret < 0)
++        return ret;
++
++    /* Match the nofault reader's bounded, NUL-terminated output. */
++    if (ret >= count)
++        ret = count - 1;
++    dst[ret] = '\0';
++    return ret + 1;
++#else
++    return ksu_strncpy_from_user_nofault(dst, src, count);
++#endif
++}
++
+ static bool check_argv(struct user_arg_ptr argv, int index, const char *expected, char *buf, size_t buf_len)
+ {
+     const char __user *p;
+@@ -227,7 +250,7 @@ static bool check_argv(struct user_arg_ptr argv, int index, const char *expected
+     if (!p || IS_ERR(p))
+         goto fail;
+
+-    if (ksu_strncpy_from_user_nofault(buf, p, buf_len) <= 0)
++    if (copy_boot_string(buf, p, buf_len) <= 0)
+         goto fail;
+
+     buf[buf_len - 1] = '\0';
+@@ -295,7 +318,7 @@ void ksu_handle_execveat_ksud(char *filename, struct user_arg_ptr *argv, struct
+                     }
+                     char env[256];
+                     // Reading environment variable strings from user space
+-                    if (ksu_strncpy_from_user_nofault(env, p, sizeof(env)) < 0)
++                    if (copy_boot_string(env, p, sizeof(env)) < 0)
+                         continue;
+                     // Parsing environment variable names and values
+                     char *env_name = env;
