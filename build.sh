@@ -218,13 +218,10 @@ if [ -d "${WORKDIR}/patches" ]; then
 fi
 
 if [ "${BUILD_KSU}" -eq 1 ]; then
-    info "Setting up BakaSU (official main)"
-    curl -fLSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh" | bash -s main || error "BakaSU setup failed"
-    for patch in "${WORKDIR}/patches/bakasu"/*.patch; do
-        [ -f "$patch" ] || continue
-        info "Applying BakaSU patch: $(basename "$patch")"
-        patch --batch --forward --fuzz=0 -d KernelSU -p1 < "$patch" || error "Failed to apply $patch"
-    done
+    info "Setting up BakaSU (Kyura-Ground main)"
+    curl -fLSs "https://raw.githubusercontent.com/Kyura-Ground/BakaSU/main/kernel/setup.sh" | bash -s main || error "BakaSU setup failed"
+    python3 "${WORKDIR}/tests/check-bakasu-boot-argv.py" KernelSU/kernel/runtime/ksud_integration.c || error "BakaSU boot argument checks failed"
+    python3 "${WORKDIR}/tests/check-bakasu-file-cred.py" KernelSU/kernel/hook/setuid_hook.c || error "BakaSU credential checks failed"
 else
     info "KernelSU disabled"
 fi

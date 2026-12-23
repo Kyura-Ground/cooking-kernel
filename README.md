@@ -14,7 +14,7 @@
 ### ✨ Key Features
 - 🛠️ **Modern Toolchains**: Powered by the latest AOSP Clang and GCC cross-compilers.
 - ⚡ **Concurrent Setup**: Parallelized environment preparation for lightning-fast build starts.
-- 🛡️ **BakaSU Integration**: Uses the official Baka-SU/BakaSU main branch with manual hooks for Linux 4.19.
+- 🛡️ **BakaSU Integration**: Uses Kyura-Ground/BakaSU main with manual hooks for Linux 4.19.
 - 🗂️ **NoMount Integration**: Native support for maxsteeel NoMount path redirection.
 - 📦 **Automated Packaging**: Seamless integration with AnyKernel3 for flashable ZIP generation.
 - 🖋️ **Zip Signing**: Automatic signing of build artifacts for security and compatibility.
@@ -67,11 +67,13 @@ bash build.sh
 
 ### BakaSU compatibility
 
-BakaSU patches in `patches/bakasu/` are applied after official setup,
-only when `BUILD_KSU=1`. The boot-string patch lets the Linux 4.19 manual
-exec hook fault in init arguments before matching `second_stage`. Test it
-with `python3 tests/check-bakasu-boot-argv.py kernel-src/KernelSU/kernel/runtime/ksud_integration.c`.
-CircleCI archives the base revision and applied diff under `BUILD-LOGS`.
+Compatibility fixes live as commits in Kyura-Ground/BakaSU main. CircleCI
+records the exact source URL and revision under `BUILD-LOGS` and runs the
+boot-argument and file-credential userspace harnesses before compiling.
+
+The fork retains the working manual boot-string fix, resolves the daemon
+path using driver credentials, and allows Android to schedule root app
+processes. The build no longer applies a downstream BakaSU patch series.
 
 ### 🤝 Acknowledgments
 
