@@ -308,6 +308,11 @@ elif [ "${LTO}" -eq 2 ]; then
     scripts/config --file out/.config -e LTO_CLANG -d THINLTO
 fi
 
+if [ "${BUILD_KSU}" -eq 1 ]; then
+    info "Installing UAPI headers for BakaSU preinit"
+    make "${MAKE_ARGS[@]}" INSTALL_HDR_PATH="${PWD}/out/usr" headers_install 2>&1 | tee -a "${BUILD_LOG}" || error "UAPI header installation failed"
+fi
+
 # Preserve vmlinux before resolve_btfids cleans it up on failure.
 BTFIDS_CAPTURE="${PWD}/out/.vmlinux.btfids"
 BTFIDS_REAL="${PWD}/out/tools/bpf/resolve_btfids/resolve_btfids"
