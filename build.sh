@@ -206,6 +206,9 @@ fi
 info "Checking suspend duration reporting"
 python3 "${WORKDIR}/tests/check-wakeup-reason.py" . || error "Suspend duration checks failed"
 
+info "Checking fuel gauge status and RPM sleep times"
+python3 "${WORKDIR}/tests/check-power-state.py" . || error "Power state checks failed"
+
 info "Checking LCDB enable polling"
 python3 "${WORKDIR}/tests/check-lcdb-enable.py" . || error "LCDB enable checks failed"
 
