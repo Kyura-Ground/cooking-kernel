@@ -18,7 +18,10 @@
 - 🗂️ **NoMount Integration**: Native support for maxsteeel NoMount path redirection.
 - 📦 **Automated Packaging**: Seamless integration with AnyKernel3 for flashable ZIP generation.
 - 🖋️ **Zip Signing**: Automatic signing of build artifacts for security and compatibility.
-- CircleCI stores ZIPs and logs as job artifacts. Telegram and Pixeldrain uploads are disabled.
+- CircleCI stores ZIPs and logs as job artifacts. Successful `lineage-24.0-exp`
+  builds also send the signed ZIP to Telegram using the project's `TG_BOT_TOKEN`
+  and `TG_CHAT_ID`. The caption identifies the experiment, kernel revision and
+  SHA-256 checksum. Logs stay in CircleCI and Pixeldrain remains disabled.
 
 ---
 

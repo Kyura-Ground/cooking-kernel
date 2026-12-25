@@ -101,6 +101,10 @@ jobs:
           path: logs
           destination: BUILD-LOGS
 
+      - run:
+          name: Upload experimental ZIP to Telegram
+          command: bash upload-telegram.sh
+
 workflows:
   kernel-workflow:
     jobs:
