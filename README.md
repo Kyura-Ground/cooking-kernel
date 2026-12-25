@@ -18,7 +18,7 @@
 - 🗂️ **NoMount Integration**: Native support for maxsteeel NoMount path redirection.
 - 📦 **Automated Packaging**: Seamless integration with AnyKernel3 for flashable ZIP generation.
 - 🖋️ **Zip Signing**: Automatic signing of build artifacts for security and compatibility.
-- 📢 **Instant Notifications**: Real-time build status updates via Telegram.
+- CircleCI stores ZIPs and logs as job artifacts. Telegram and Pixeldrain uploads are disabled.
 
 ---
 
@@ -29,18 +29,18 @@
 - Basic build dependencies (git, wget, curl, zip, java).
 
 #### 2. Configuration
-The builder is designed to be modular. Customize your build by editing `config.sh`:
+The experimental builder pins `lineage-24.0-exp`, the X00TD defconfig,
+Clang r614150 and ThinLTO after loading local overrides. The ZIP name
+and `/proc/version` include the kernel revision for comparison with
+`BUILD-LOGS/kernel-revision.txt`. Optional `config.sh` settings follow.
 
 ```bash
 # Example config.sh
 KERNEL_REPO="https://github.com/Kyura-Ground/android_kernel_asus_sdm660-4.19"
-KERNEL_BRANCH="lineage-24.0"
-DEFCONFIG="vendor/asus/X00TD_defconfig"
 
 # Build options
 BUILD_KSU=1
 BUILD_NOMOUNT=1
-LTO=1 # 0: Default, 1: Thin, 2: Full
 ```
 
 #### 3. Execution
@@ -56,12 +56,9 @@ bash build.sh
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `KERNEL_REPO` | Source repository for the kernel | `https://github.com/Kyura-Ground/android_kernel_asus_sdm660-4.19` |
-| `KERNEL_BRANCH` | Git branch to compile | `lineage-24.0` |
-| `DEFCONFIG` | Device-specific configuration file | `vendor/asus/X00TD_defconfig` |
 | `USE_LLVM` | Build using LLVM/Clang | `1` |
 | `BUILD_KSU` | Enable KernelSU integration | `1` |
 | `BUILD_NOMOUNT` | Enable NoMount integration | `1` |
-| `LTO` | Link Time Optimization level | `1` |
 
 ---
 

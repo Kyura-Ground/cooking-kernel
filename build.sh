@@ -13,22 +13,6 @@ info() { echo -e "\e[1;34m[$(date +%T)] --- $1 ---\e[0m"; }
 success() { echo -e "\e[1;32m[$(date +%T)] ✅ $1\e[0m"; }
 error() {
     echo -e "\e[1;31m[$(date +%T)] ❌ $1\e[0m"
-    if [ -n "${TG_BOT_TOKEN:-}" ] && [ -n "${TG_CHAT_ID:-}" ]; then
-        local tg_msg="❌ <b>Build Failed!</b>
-<b>Error:</b> $1"
-        if [ -n "${BUILD_LOG:-}" ] && [ -f "${BUILD_LOG}" ]; then
-            curl -sS -m 300 -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendDocument" \
-                -F chat_id="${TG_CHAT_ID}" \
-                -F document=@"${BUILD_LOG}" \
-                -F parse_mode="HTML" \
-                -F caption="${tg_msg}" >/dev/null 2>&1 || true
-        else
-            curl -sS -m 300 -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" \
-                -d chat_id="${TG_CHAT_ID}" \
-                -d parse_mode="HTML" \
-                -d text="${tg_msg}" >/dev/null 2>&1 || true
-        fi
-    fi
     exit 1
 }
 
@@ -36,12 +20,8 @@ error() {
 # Configuration Defaults (fallback)
 # ──────────────────────────────────────────
 KERNEL_REPO="${KERNEL_REPO:-https://github.com/Kyura-Ground/android_kernel_asus_sdm660-4.19}"
-KERNEL_BRANCH="${KERNEL_BRANCH:-lineage-24.0}"
-DEFCONFIG="${DEFCONFIG:-vendor/asus/X00TD_defconfig}"
 
 # Toolchains
-CLANG_URL="${CLANG_URL:-https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/747f0cceb48f48bf7cf497a3e01af1389266904b/clang-r614150.tar.gz}"
-
 USE_GCC_CROSS="${USE_GCC_CROSS:-1}" # Set to 1 to use Clang x GCC 11.2.1
 GCC_64_REPO="${GCC_64_REPO:-https://github.com/mvaisakh/gcc-arm64}"
 GCC_64_BRANCH="${GCC_64_BRANCH:-gcc-master}"
@@ -54,10 +34,8 @@ BUILD_NOMOUNT="${BUILD_NOMOUNT:-1}" # Set to 1 to enable NoMount, 0 to disable
 USE_CCACHE="${USE_CCACHE:-1}"
 USE_LLVM="${USE_LLVM:-1}"
 USE_LLVM_IAS="${USE_LLVM_IAS:-1}"
-LTO="${LTO:-1}" # 0: Default, 1: Thin, 2: Full (if supported)
 
 KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-Kyura}"
-KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-github}"
 
 # AnyKernel3
 ANYKERNEL_REPO="${ANYKERNEL_REPO:-https://github.com/Kyura-Ground/AnyKernel3}"
@@ -72,11 +50,15 @@ if [ -f "config.sh" ]; then
     source config.sh
 fi
 
+# Keep the experiment independent of daily project and config.sh defaults.
+KERNEL_BRANCH="lineage-24.0-exp"
+DEFCONFIG="vendor/asus/X00TD_defconfig"
+CLANG_URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/747f0cceb48f48bf7cf497a3e01af1389266904b/clang-r614150.tar.gz"
+
 # Export build environment
 export ARCH=arm64
 export SUBARCH=arm64
 export KBUILD_BUILD_USER
-export KBUILD_BUILD_HOST
 
 WORKDIR=$(pwd)
 LOG_DIR="${WORKDIR}/logs"
@@ -206,6 +188,10 @@ export PATH="${WORKDIR}/clang-toolchain/bin:${PATH}"
 # Build Preparation
 # ──────────────────────────────────────────
 cd kernel-src || error "Kernel source directory not found"
+[[ "$(git branch --show-current)" == "$KERNEL_BRANCH" ]] || error "Expected kernel branch $KERNEL_BRANCH"
+KERNEL_REVISION=$(git rev-parse --short=12 HEAD) || error "Cannot identify kernel revision"
+export KBUILD_BUILD_HOST="x00td-exp-$KERNEL_REVISION"
+info "Building $KERNEL_BRANCH at $KERNEL_REVISION"
 
 # Patching mechanism
 if [ -d "${WORKDIR}/patches" ]; then
@@ -299,14 +285,8 @@ fi
 info "Setting CONFIG_LOCALVERSION=-Singularity"
 scripts/config --file out/.config --set-str CONFIG_LOCALVERSION "-Singularity"
 
-# LTO Optimization
-if [ "${LTO}" -eq 1 ]; then
-    info "Enabling Thin LTO"
-    scripts/config --file out/.config -e LTO_CLANG -e THINLTO
-elif [ "${LTO}" -eq 2 ]; then
-    info "Enabling Full LTO"
-    scripts/config --file out/.config -e LTO_CLANG -d THINLTO
-fi
+info "Enabling ThinLTO"
+scripts/config --file out/.config -e LTO_CLANG -e THINLTO
 
 if [ "${BUILD_KSU}" -eq 1 ]; then
     info "Installing UAPI headers for BakaSU preinit"
@@ -345,6 +325,15 @@ if ! make -j"${JOBS}" "${MAKE_ARGS[@]}" 2>&1 | tee -a "${BUILD_LOG}"; then
     error "Compilation failed"
 fi
 
+# Verify the resolved configuration before packaging the experiment.
+grep -q '^CONFIG_CC_VERSION_TEXT=.*r614150' out/.config || error "Unexpected compiler"
+for option in LTO_CLANG THINLTO LLVM_POLLY RELR; do
+    grep -qx "CONFIG_$option=y" out/.config || error "Missing CONFIG_$option"
+done
+if grep -qx 'CONFIG_RCU_LAZY=y' "arch/arm64/configs/$DEFCONFIG"; then
+    grep -qx 'CONFIG_RCU_LAZY=y' out/.config || error "Kconfig dropped CONFIG_RCU_LAZY"
+fi
+
 BUILD_END=$(date +%s)
 ELAPSED=$((BUILD_END - BUILD_START))
 BUILD_TIME="$((ELAPSED / 60))m $((ELAPSED % 60))s"
@@ -362,7 +351,7 @@ success "Build successful in ${BUILD_TIME}! Packaging..."
 
 KERNEL_VER="$(make -s kernelversion)"
 LOCALVER="$(grep -oP 'CONFIG_LOCALVERSION="\K[^"]+' out/.config 2>/dev/null || true)"
-ZIP_NAME="${KERNEL_VER}${LOCALVER}-$(date +'%Y%m%d-%H%M').zip"
+ZIP_NAME="${KERNEL_VER}${LOCALVER}-exp-$KERNEL_REVISION-$(date +'%Y%m%d-%H%M').zip"
 
 # Wait for AnyKernel3 (started in background)
 wait "${PID_ANYKERNEL}" || error "AnyKernel3 setup failed"
@@ -395,81 +384,4 @@ rm -f "out-zip/${ZIP_NAME}"
 ZIP_NAME="${ZIP_NAME%.zip}-signed.zip"
 
 success "ZIP: ${ZIP_NAME}"
-
-# ──────────────────────────────────────────
-# Notifications
-# ──────────────────────────────────────────
-send_telegram() {
-    local zip_path="out-zip/${ZIP_NAME}"
-    if [ ! -f "${zip_path}" ]; then
-        info "Telegram upload skipped: ZIP not found at ${zip_path}"
-        return 0
-    fi
-
-    if [ -z "${TG_BOT_TOKEN:-}" ] || [ -z "${TG_CHAT_ID:-}" ]; then
-        info "Telegram credentials not set, skipping upload."
-    else
-        info "Uploading to Telegram"
-        local md5
-        md5=$(md5sum "${zip_path}" | cut -d' ' -f1)
-
-        local h=$((ELAPSED / 3600))
-        local m=$(((ELAPSED % 3600) / 60))
-        local s=$((ELAPSED % 60))
-
-        local compiler_ver
-        compiler_ver=$(clang --version | perl -pe 's/\(http.*?\)//gs' | sed 's/[[:space:]]*$//' | head -n 1)
-
-        local ksu_status="Disabled"
-        if [ "${BUILD_KSU}" -eq 1 ]; then
-            ksu_status="Enabled"
-        fi
-
-        local nomount_status="Disabled"
-        if [ "${BUILD_NOMOUNT}" -eq 1 ]; then
-            nomount_status="Enabled"
-        fi
-
-        local msg="build succeeded in ${h}h ${m}m ${s}s
-Device: <code>X00TD</code>
-Branch: <code>${KERNEL_BRANCH}</code>
-KernelSU: <code>${ksu_status}</code>
-NoMount: <code>${nomount_status}</code>
-md5: <code>${md5}</code>
-Compiler: ${compiler_ver}"
-
-        local tg_resp
-        tg_resp=$(curl -sS -m 300 -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendDocument" \
-            -F chat_id="${TG_CHAT_ID}" \
-            -F document=@"${zip_path}" \
-            -F parse_mode="HTML" \
-            -F caption="${msg}" 2>&1 || true)
-
-        if grep -q '"ok":true' <<< "${tg_resp}"; then
-            info "Telegram upload ok"
-        else
-            info "Telegram upload failed. Response: ${tg_resp:-<empty>}"
-        fi
-    fi
-}
-
-send_pixeldrain() {
-    local zip_path="out-zip/${ZIP_NAME}"
-    if [ ! -f "${zip_path}" ]; then
-        info "Pixeldrain upload skipped: ZIP not found at ${zip_path}"
-        return 0
-    fi
-
-    [ -z "${PIXELDRAIN_API_KEY:-}" ] && { info "Pixeldrain API key not set, skipping fallback."; return 0; }
-    
-    info "Uploading to Pixeldrain"
-    curl -sS -T "${zip_path}" -u :"${PIXELDRAIN_API_KEY:-}" https://pixeldrain.com/api/file/
-    echo ""
-}
-
-# ──────────────────────────────────────────
-# Finalize
-# ──────────────────────────────────────────
-send_telegram
-send_pixeldrain
 success "Done!"

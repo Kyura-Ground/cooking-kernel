@@ -61,10 +61,10 @@ jobs:
             fi
 
       - run:
-          name: Build Kernel
+          name: Build X00TD experiment
           command: |
-            chmod +x build.sh
-            ./build.sh
+            unset TG_BOT_TOKEN TG_CHAT_ID PIXELDRAIN_API_KEY
+            bash build.sh
 
       - run:
           name: Save validation inputs
