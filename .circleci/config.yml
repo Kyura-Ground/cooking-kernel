@@ -36,9 +36,9 @@ jobs:
 
       - restore_cache:
           keys:
-            - builder-v2-{{ .Branch }}-{{ checksum "build.sh" }}
-            - builder-v2-{{ .Branch }}-
-            - builder-v2-
+            - builder-v3-r639965-{{ .Branch }}-{{ checksum "build.sh" }}
+            - builder-v3-r639965-{{ .Branch }}-
+            - builder-v3-r639965-
 
       - restore_cache:
           keys:
@@ -83,7 +83,7 @@ jobs:
             fi
 
       - save_cache:
-          key: builder-v2-{{ .Branch }}-{{ checksum "build.sh" }}
+          key: builder-v3-r639965-{{ .Branch }}-{{ checksum "build.sh" }}
           paths:
             - clang-toolchain
             - zipsigner-3.0-dexed.jar
