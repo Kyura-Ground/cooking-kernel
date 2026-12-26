@@ -33,7 +33,7 @@
 
 #### 2. Configuration
 The experimental builder pins `lineage-24.0-exp`, the X00TD defconfig,
-Clang r614150 and ThinLTO after loading local overrides. The ZIP name
+Clang r639965 and ThinLTO after loading local overrides. The ZIP name
 and `/proc/version` include the kernel revision for comparison with
 `BUILD-LOGS/kernel-revision.txt`. Optional `config.sh` settings follow.
 

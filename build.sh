@@ -53,7 +53,7 @@ fi
 # Keep the experiment independent of daily project and config.sh defaults.
 KERNEL_BRANCH="lineage-24.0-exp"
 DEFCONFIG="vendor/asus/X00TD_defconfig"
-CLANG_URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/747f0cceb48f48bf7cf497a3e01af1389266904b/clang-r614150.tar.gz"
+CLANG_URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/c85766b30cc6996057b3414cb30a8b2f0f98f75c/clang-r639965.tar.gz"
 
 # Export build environment
 export ARCH=arm64
@@ -329,7 +329,7 @@ if ! make -j"${JOBS}" "${MAKE_ARGS[@]}" 2>&1 | tee -a "${BUILD_LOG}"; then
 fi
 
 # Verify the resolved configuration before packaging the experiment.
-grep -q '^CONFIG_CC_VERSION_TEXT=.*r614150' out/.config || error "Unexpected compiler"
+grep -q '^CONFIG_CC_VERSION_TEXT=.*r639965' out/.config || error "Unexpected compiler"
 for option in LTO_CLANG THINLTO LLVM_POLLY RELR; do
     grep -qx "CONFIG_$option=y" out/.config || error "Missing CONFIG_$option"
 done
