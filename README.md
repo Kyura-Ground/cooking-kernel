@@ -14,7 +14,7 @@
 ### ✨ Key Features
 - 🛠️ **Modern Toolchains**: Powered by the latest AOSP Clang and GCC cross-compilers.
 - ⚡ **Concurrent Setup**: Parallelized environment preparation for lightning-fast build starts.
-- 🛡️ **BakaSU Integration**: Uses Kyura-Ground/BakaSU main with manual hooks for Linux 4.19.
+- 🛡️ **BakaSU Integration** uses pinned Baka-SU/BakaSU with SUSFS inline hooks for Linux 4.19.
 - 🗂️ **NoMount Integration**: Native support for maxsteeel NoMount path redirection.
 - 📦 **Automated Packaging**: Seamless integration with AnyKernel3 for flashable ZIP generation.
 - 🖋️ **Zip Signing**: Automatic signing of build artifacts for security and compatibility.
@@ -67,18 +67,23 @@ bash build.sh
 
 ### BakaSU compatibility
 
-Compatibility fixes live as commits in Kyura-Ground/BakaSU main. CircleCI
-records the exact source URL and revision under `BUILD-LOGS` and runs the
-boot-argument and file-credential userspace harnesses before compiling.
+The builder uses `https://github.com/Baka-SU/BakaSU` at
+`e2a78aaaa089afe856797f5606aef766834a5ef3`. It verifies the configured origin
+and revision, then applies the three documented fixes in `patches/bakasu`.
+These preserve sleepable boot-string reads, daemon lookup with driver
+credentials and Android scheduling of root application processes.
 
-The fork retains the working manual boot-string fix, resolves the daemon
-path using driver credentials, and allows Android to schedule root app
-processes. The build no longer applies a downstream BakaSU patch series.
+CircleCI checks the SUSFS hook call sites, provider signatures and SELinux
+domain. It runs the boot-argument and file-credential harnesses before
+compiling, then requires `CONFIG_KSU_SUSFS=y` with the manual and tracepoint
+methods disabled. Source URL, revision and effective kernel configuration
+are recorded under `BUILD-LOGS`.
 
 ### 🤝 Acknowledgments
 
 - **AnyKernel3** by [osm0sis](https://github.com/osm0sis)
 - **BakaSU** by [Baka-SU](https://github.com/Baka-SU/BakaSU)
+- **SUSFS and non-GKI hooks** by simonpunk, backslashxx and JackA1ltman
 - **GCC Toolchains** by [mvaisakh](https://github.com/mvaisakh)
 
 <p align="center">
