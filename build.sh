@@ -230,7 +230,7 @@ if [ "${BUILD_KSU}" -eq 1 ]; then
     curl -fLSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/${BAKASU_REVISION}/kernel/setup.sh" |
         GIT_CONFIG_PARAMETERS="'gc.auto=0' 'maintenance.auto=false'" bash -s "${BAKASU_REVISION}" || error "BakaSU setup failed"
     [ "$(git -C KernelSU rev-parse HEAD)" = "${BAKASU_REVISION}" ] || error "BakaSU revision mismatch"
-    [ "$(git -C KernelSU remote get-url origin)" = "${BAKASU_REPO}" ] || error "BakaSU source mismatch"
+    [ "$(git -C KernelSU config --get remote.origin.url)" = "${BAKASU_REPO}" ] || error "BakaSU source mismatch"
     for bakasu_patch in "${WORKDIR}/patches/bakasu"/*.patch; do
         [ -f "${bakasu_patch}" ] || continue
         info "Applying BakaSU compatibility fix $(basename "${bakasu_patch}")" | tee -a "${BUILD_LOG}"
