@@ -28,7 +28,8 @@ required = {
     ),
     'security/security.c': ('security_add_hooks',),
     'security/selinux/hooks.c': (
-        'if (rc == 0 && new_tsec->sid == ksu_sid)',
+        'if (rc == 0 && ksu_sid && new_tsec->sid == ksu_sid)',
+        'security_secctx_to_secid("u:r:ksu:s0",',
     ),
     'security/selinux/ss/services.c': ('struct selinux_state',),
     'kernel/reboot.c': (
@@ -51,6 +52,7 @@ for flow in (success, failure):
     assert flow.index('ksu_handle_post_execveat_sucompat') < flow.index('putname(filename)')
 
 providers = {
+    'selinux/selinux.h': ('#define KERNEL_SU_DOMAIN "ksu"',),
     'runtime/ksud_integration.c': (
         'int ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_ptr)',
         'void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr)',
