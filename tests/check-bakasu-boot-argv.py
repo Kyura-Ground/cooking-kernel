@@ -61,7 +61,7 @@ int main(void) {
     struct { const char *name, *value; int argc; bool cold, invalid, expected; } cases[] = {
         {"resident second_stage", "second_stage", 2, false, false, true},
         {"cold second_stage", "second_stage", 2, true, false,
-#ifdef CONFIG_KSU_MANUAL_HOOK
+#if defined(CONFIG_KSU_MANUAL_HOOK) || defined(CONFIG_KSU_SUSFS)
          true
 #else
          false
@@ -83,7 +83,7 @@ int main(void) {
             failed++;
         }
     }
-#ifndef CONFIG_KSU_MANUAL_HOOK
+#if !defined(CONFIG_KSU_MANUAL_HOOK) && !defined(CONFIG_KSU_SUSFS)
     if (faultable_calls) { puts("FAIL: tracepoint used faultable copy"); failed++; }
 #endif
     cold_page = false; invalid_page = false;
@@ -99,6 +99,8 @@ int main(void) {
     printf("%s: %d failures\n",
 #ifdef CONFIG_KSU_MANUAL_HOOK
            "manual",
+#elif defined(CONFIG_KSU_SUSFS)
+           "susfs",
 #else
            "tracepoint",
 #endif
@@ -110,10 +112,10 @@ failed = False
 with tempfile.TemporaryDirectory(prefix='x00td-boot-argv-') as d:
     p = Path(d)
     (p/'probe.c').write_text(prelude + '\n' + helper + '\n' + checker + '\n' + main)
-    for mode in ('MANUAL', 'TRACEPOINT'):
+    for mode in ('MANUAL_HOOK', 'SUSFS', 'TRACEPOINT_HOOK'):
         subprocess.run(['gcc', '-std=gnu11', '-Wall', '-Wextra', '-Werror',
                         *(['-DHAVE_COPY_BOOT_STRING=1'] if helper else []),
-                        '-DCONFIG_KSU_' + mode + '_HOOK=1', str(p/'probe.c'),
+                        '-DCONFIG_KSU_' + mode + '=1', str(p/'probe.c'),
                         '-o', str(p/'probe')], check=True)
         result = subprocess.run([str(p/'probe')], check=False)
         failed |= bool(result.returncode)

@@ -1,0 +1,31 @@
+From 5c831b88de4964c096f6bcc3e5cac447cf5ee93c Mon Sep 17 00:00:00 2001
+From: ikwfahmi <mikhwanfahmi4@gmail.com>
+Date: Wed, 23 Dec 2026 09:03:06 +0700
+Subject: [PATCH] selinux: Let Android schedule root app processes
+
+OomAdjuster still manages app processes after they enter the ksu domain.
+Allow system_server to update their scheduler policy without widening
+permissions for other domains.
+
+Change-Id: Iaa129c85d80e3ef56b2be868fbf9e3bbf6d1642b
+Signed-off-by: ikwfahmi <mikhwanfahmi4@gmail.com>
+---
+ kernel/selinux/rules.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/kernel/selinux/rules.c b/kernel/selinux/rules.c
+index 53da0acb..1b860c54 100644
+--- a/kernel/selinux/rules.c
++++ b/kernel/selinux/rules.c
+@@ -335,9 +335,10 @@ retry:
+     // Let logd get root process attr
+     ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "process", "getattr");
+
+-    // Allow system server kill su process
++    // Allow system server to manage su processes
+     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "getpgid");
+     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "sigkill");
++    ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "setsched");
+
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_POLICY_MUTEX)
+     rcu_assign_pointer(selinux_state.policy, pol);

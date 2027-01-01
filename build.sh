@@ -50,6 +50,8 @@ GCC_32_BRANCH="${GCC_32_BRANCH:-gcc-master}"
 
 # Build Options
 BUILD_KSU="${BUILD_KSU:-1}" # Set to 1 to enable KernelSU, 0 to disable
+BAKASU_REPO="https://github.com/Baka-SU/BakaSU"
+BAKASU_REVISION="e2a78aaaa089afe856797f5606aef766834a5ef3"
 BUILD_NOMOUNT="${BUILD_NOMOUNT:-1}" # Set to 1 to enable NoMount, 0 to disable
 USE_CCACHE="${USE_CCACHE:-1}"
 USE_LLVM="${USE_LLVM:-1}"
@@ -224,8 +226,18 @@ info "Checking LCDB enable polling"
 python3 "${WORKDIR}/tests/check-lcdb-enable.py" . || error "LCDB enable checks failed"
 
 if [ "${BUILD_KSU}" -eq 1 ]; then
-    info "Setting up BakaSU (Kyura-Ground main)"
-    curl -fLSs "https://raw.githubusercontent.com/Kyura-Ground/BakaSU/main/kernel/setup.sh" | bash -s main || error "BakaSU setup failed"
+    info "Setting up BakaSU ${BAKASU_REPO}@${BAKASU_REVISION}" | tee -a "${BUILD_LOG}"
+    curl -fLSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/${BAKASU_REVISION}/kernel/setup.sh" |
+        GIT_CONFIG_PARAMETERS="'gc.auto=0' 'maintenance.auto=false'" bash -s "${BAKASU_REVISION}" || error "BakaSU setup failed"
+    [ "$(git -C KernelSU rev-parse HEAD)" = "${BAKASU_REVISION}" ] || error "BakaSU revision mismatch"
+    [ "$(git -C KernelSU remote get-url origin)" = "${BAKASU_REPO}" ] || error "BakaSU source mismatch"
+    for bakasu_patch in "${WORKDIR}/patches/bakasu"/*.patch; do
+        [ -f "${bakasu_patch}" ] || continue
+        info "Applying BakaSU compatibility fix $(basename "${bakasu_patch}")" | tee -a "${BUILD_LOG}"
+        git -c gc.auto=0 -C KernelSU apply --check "${bakasu_patch}" || error "BakaSU patch check failed"
+        git -c gc.auto=0 -C KernelSU apply "${bakasu_patch}" || error "BakaSU patch failed"
+    done
+    python3 "${WORKDIR}/tests/check-susfs-hooks.py" . KernelSU/kernel || error "SUSFS hook checks failed"
     python3 "${WORKDIR}/tests/check-bakasu-boot-argv.py" KernelSU/kernel/runtime/ksud_integration.c || error "BakaSU boot argument checks failed"
     python3 "${WORKDIR}/tests/check-bakasu-file-cred.py" KernelSU/kernel/hook/setuid_hook.c || error "BakaSU credential checks failed"
 else
@@ -291,6 +303,12 @@ fi
 info "Executing defconfig..."
 if [ "${BUILD_KSU}" -eq 1 ]; then
     make "${MAKE_ARGS[@]}" "${DEFCONFIG}" vendor/extra/ksu.config 2>&1 | tee -a "${BUILD_LOG}" || error "Defconfig step failed"
+    grep -qx 'CONFIG_KSU_SUSFS=y' out/.config || error "SUSFS was not enabled"
+    if grep -Eq '^CONFIG_KSU_(MANUAL_HOOK|TRACEPOINT_HOOK)=y$' out/.config; then
+        error "A conflicting BakaSU hook method was enabled"
+    fi
+    info "Effective BakaSU SUSFS configuration" | tee -a "${BUILD_LOG}"
+    grep -E '^(CONFIG_KSU.*=|# CONFIG_KSU.* is not set)' out/.config | tee -a "${BUILD_LOG}"
 else
     make "${MAKE_ARGS[@]}" "${DEFCONFIG}" 2>&1 | tee -a "${BUILD_LOG}" || error "Defconfig step failed"
 fi
